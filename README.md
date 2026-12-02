@@ -27,7 +27,7 @@ O **TechOS** utiliza uma arquitetura cliente-servidor em três camadas:
 
 1. Instale Node.js e MySQL (por exemplo, usando XAMPP).
 2. Copie `.env.example` para `.env` na raiz do projeto e configure o acesso ao MySQL e uma chave JWT própria.
-3. Execute `database/schema.sql` no MySQL para criar o banco `techos_db), tabelas e registros iniciais de demonstração.
+3. Execute `database/schema.sql` no MySQL para criar o banco `techos_db`, tabelas e registros iniciais de demonstração.
 4. Instale as dependências: `npm install`.
 5. Execute os testes automatizados: `npm test`.
 6. Inicie a aplicação: `npm start`.
