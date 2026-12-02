@@ -150,7 +150,7 @@ formCliente.addEventListener('submit', async (evento) => {
   evento.preventDefault();
   const nome = formCliente.elements.namedItem('nome').value.trim();
   const numero = telefone.value.trim();
-  if (!validarTextoObrigatorio(nome) || numero.replace(/\\D/g, '').length < 10) return alerta.mostrar('Informe nome e telefone válidos com DDD.', 'erro');
+  if (!validarTextoObrigatorio(nome) || numero.replace(/\D/g, '').length < 10) return alerta.mostrar('Informe nome e telefone válidos com DDD.', 'erro');
   if (!tokenAtual()) return alerta.mostrar('Faça login para cadastrar clientes.', 'erro');
   try {
     await requisicao('/api/clientes', { method: 'POST', headers: cabecalhosAutenticados(), body: JSON.stringify({ nome, telefone: numero }) });
