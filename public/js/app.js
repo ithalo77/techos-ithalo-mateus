@@ -109,10 +109,10 @@ function renderizarOrdens(lista) {
 }
 async function carregarOrdens() {
   try {
+    ordens = await requisicao('/api/os');
     const status = filtroStatus.value;
-    const url = status === 'TODAS' ? '/api/os' : `/api/os?status=${encodeURIComponent(status)}`;
-    ordens = await requisicao(url);
-    renderizarOrdens(ordens);
+    const exibidas = status === 'TODAS' ? ordens : ordens.filter((os) => os.status === status);
+    renderizarOrdens(exibidas);
     atualizarKpis(ordens);
   } catch (erro) {
     listaOs.replaceChildren();
