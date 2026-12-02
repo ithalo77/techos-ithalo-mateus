@@ -6,20 +6,42 @@
 
 ## Arquitetura
 
-O sistema **TechOS** segue uma arquitetura cliente-servidor em 3 camadas desacopladas:
+O **TechOS** utiliza uma arquitetura cliente-servidor em três camadas:
 
-1. **Frontend (Web):** Interface responsiva em HTML5, CSS3 e JavaScript modular (`375px` a `1920px`, WCAG 2.1) com consumo assíncrono via `fetch` e `async/await`.
-2. **Backend (API):** Servidor Node.js com Express, autenticação via `bcryptjs` e `JWT`, validação de payloads e persistência relacional com `mysql2`.
-3. **Banco de Dados:** MySQL Server (porta `3306` via XAMPP / MySQL Workbench) modelado em `database/schema.sql`.
+1. **Frontend:** HTML5, CSS3 e JavaScript modular, com interface responsiva e comunicação assíncrona pela API.
+2. **Backend:** Node.js e Express, autenticação JWT, senhas protegidas com bcryptjs e validação das requisições.
+3. **Banco de dados:** MySQL, acessado por meio de `mysql2` e configurado em `database/schema.sql`.
 
-![Arquitetura do Sistema TechOS](docs/arquitetura-techos.png)
+![Arquitetura do Sistema TechOS](docs/arquitetura-techos.drawio.png)
 
-## Configuração e Execução
+## Funcionalidades
 
-1. Copie `.env.example` para `.env` na raiz e ajuste as variáveis do MySQL e `JWT_SECRET`.
-2. Execute o script `database/schema.sql` no MySQL (`techos_db`).
-3. Instale as dependências com `npm install`.
-4. Rode os testes automatizados com `npm test`.
-5. Inicie o servidor com `npm start` e abra `http://localhost:3000`.
+- Login de operador com token JWT.
+- Cadastro de clientes.
+- Cadastro de equipamentos vinculados a clientes.
+- Abertura e acompanhamento de ordens de serviço.
+- Atualização de status: aberta, em andamento e concluída.
+- Indicadores e filtro de ordens por status.
 
-Para mais detalhes, consulte `docs/DEPLOY_E_OPERACAO.md`.
+## Configuração e execução local
+
+1. Instale Node.js e MySQL (por exemplo, usando XAMPP).
+2. Copie `.env.example` para `.env` na raiz do projeto e configure o acesso ao MySQL e uma chave JWT própria.
+3. Execute `database/schema.sql` no MySQL para criar o banco `techos_db`, tabelas e registros iniciais de demonstração.
+4. Instale as dependências: `npm install`.
+5. Execute os testes automatizados: `npm test`.
+6. Inicie a aplicação: `npm start`.
+7. Acesse [http://localhost:3000](http://localhost:3000).
+
+### Acesso de demonstração
+
+O backend disponibiliza usuários de demonstração para apresentação local:
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Técnico | tecnico@techos.com | TechOS@123 |
+| Atendente | atendente@techos.com | TechOS@123 |
+
+Essas credenciais são exclusivas para demonstração acadêmica. Configure autenticação e segredos próprios antes de qualquer uso real.
+
+Para orientações adicionais, consulte `docs/DEPLOY_E_OPERACAO.md`.

@@ -3,18 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="TechOS — sistema de gestão de clientes, equipamentos e ordens de serviço." />
   <title>TechOS — Gestão de Ordens de Serviço</title>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
   <header class="topo">
     <div class="container topo-conteudo">
-      <h1 class="marca">TechOS</h1>
+      <a class="marca" href="#painel" aria-label="TechOS - início">TechOS</a>
       <nav aria-label="Navegação principal" class="menu-navegacao">
-        <a href="#painel" class="link-nav">Painel &amp; Relatório</a>
+        <a href="#painel" class="link-nav">Painel</a>
         <a href="#clientes" class="link-nav">Clientes</a>
         <a href="#equipamentos" class="link-nav">Equipamentos</a>
         <a href="#ordens" class="link-nav">Ordens de Serviço</a>
+        <a href="#autenticacao" class="link-nav">Acesso</a>
       </nav>
     </div>
   </header>
@@ -23,112 +26,62 @@
     <div id="alerta-feedback" class="alerta oculto" role="status" aria-live="polite"></div>
 
     <section id="painel" aria-labelledby="titulo-painel" class="secao">
-      <h2 id="titulo-painel">Painel e Resumo de Ordens de Serviço</h2>
+      <p class="sobretitulo">CENTRAL DE OPERAÇÕES</p>
+      <h1 id="titulo-painel">Painel de Ordens de Serviço</h1>
+      <p class="texto-apoio">Acompanhe os atendimentos e mantenha os registros da assistência organizados.</p>
       <div class="grid-resumo">
-        <article class="cartao">
-          <h3>Abertas</h3>
-          <p class="valor-kpi" id="kpi-abertas">0</p>
-        </article>
-        <article class="cartao">
-          <h3>Em Andamento</h3>
-          <p class="valor-kpi" id="kpi-andamento">0</p>
-        </article>
-        <article class="cartao">
-          <h3>Concluídas</h3>
-          <p class="valor-kpi" id="kpi-concluidas">0</p>
-        </article>
+        <article class="cartao cartao-abertas"><h2>Abertas</h2><p class="valor-kpi" id="kpi-abertas">0</p></article>
+        <article class="cartao cartao-andamento"><h2>Em andamento</h2><p class="valor-kpi" id="kpi-andamento">0</p></article>
+        <article class="cartao cartao-concluidas"><h2>Concluídas</h2><p class="valor-kpi" id="kpi-concluidas">0</p></article>
       </div>
     </section>
 
     <section id="clientes" aria-labelledby="titulo-clientes" class="secao">
-      <h2 id="titulo-clientes">Cadastro de Clientes</h2>
+      <div class="cabecalho-secao"><div><p class="sobretitulo">CADASTROS</p><h2 id="titulo-clientes">Clientes</h2></div></div>
       <form id="form-cliente" class="formulario" novalidate>
-        <div class="campo">
-          <label for="cliente-nome">Nome completo</label>
-          <input id="cliente-nome" name="nome" type="text" required />
-        </div>
-        <div class="campo">
-          <label for="cliente-telefone">Telefone</label>
-          <input id="cliente-telefone" name="telefone" type="tel" placeholder="(81) 99999-9999" maxlength="15" required />
-        </div>
-        <button type="submit" class="btn-primario">Salvar Cliente</button>
+        <div class="campo"><label for="cliente-nome">Nome completo</label><input id="cliente-nome" name="nome" type="text" autocomplete="name" minlength="2" required /></div>
+        <div class="campo"><label for="cliente-telefone">Telefone</label><input id="cliente-telefone" name="telefone" type="tel" placeholder="(81) 99999-9999" maxlength="15" autocomplete="tel" required /></div>
+        <button type="submit" class="btn-primario">Salvar cliente</button>
       </form>
+      <p class="texto-apoio">Cadastre o cliente antes de registrar seus equipamentos.</p>
     </section>
 
     <section id="equipamentos" aria-labelledby="titulo-equipamentos" class="secao">
-      <h2 id="titulo-equipamentos">Cadastro de Equipamentos</h2>
+      <p class="sobretitulo">CADASTROS</p><h2 id="titulo-equipamentos">Equipamentos</h2>
       <form id="form-equipamento" class="formulario" novalidate>
-        <div class="campo">
-          <label for="equipamento-modelo">Modelo</label>
-          <input id="equipamento-modelo" name="modelo" type="text" required />
-        </div>
-        <div class="campo">
-          <label for="equipamento-serie">Número de série</label>
-          <input id="equipamento-serie" name="numeroSerie" type="text" required />
-        </div>
-        <button type="submit" class="btn-primario">Salvar Equipamento</button>
+        <div class="campo"><label for="equipamento-cliente">Cliente responsável</label><select id="equipamento-cliente" name="clienteId" required><option value="">Selecione um cliente</option></select></div>
+        <div class="campo"><label for="equipamento-modelo">Modelo</label><input id="equipamento-modelo" name="modelo" type="text" required /></div>
+        <div class="campo"><label for="equipamento-serie">Número de série</label><input id="equipamento-serie" name="numeroSerie" type="text" required /></div>
+        <button type="submit" class="btn-primario">Salvar equipamento</button>
       </form>
     </section>
 
     <section id="ordens" aria-labelledby="titulo-ordens" class="secao">
-      <h2 id="titulo-ordens">Ordens de Serviço</h2>
+      <p class="sobretitulo">ATENDIMENTO</p><h2 id="titulo-ordens">Ordens de Serviço</h2>
       <form id="form-os" class="formulario" novalidate>
-        <div class="campo">
-          <label for="os-defeito">Descrição do defeito</label>
-          <input id="os-defeito" name="descricaoDefeito" type="text" required />
-        </div>
-        <div class="campo">
-          <label for="os-valor">Valor do serviço (R$)</label>
-          <input id="os-valor" name="valorServico" type="number" step="0.01" min="0" value="0.00" />
-        </div>
-        <button type="submit" class="btn-primario">Abrir Ordem de Serviço</button>
+        <div class="campo"><label for="os-cliente">Cliente</label><select id="os-cliente" name="clienteId" required><option value="">Selecione um cliente</option></select></div>
+        <div class="campo"><label for="os-equipamento">Equipamento</label><select id="os-equipamento" name="equipamentoId" required disabled><option value="">Selecione primeiro o cliente</option></select></div>
+        <div class="campo"><label for="os-defeito">Descrição do defeito</label><input id="os-defeito" name="descricaoDefeito" type="text" minlength="3" required /></div>
+        <div class="campo"><label for="os-valor">Valor do serviço (R$)</label><input id="os-valor" name="valorServico" type="number" step="0.01" min="0" value="0.00" required /></div>
+        <button type="submit" class="btn-primario">Abrir ordem de serviço</button>
       </form>
-    </section>
-  </main>
-
-  <section id="ordens" aria-labelledby="titulo-ordens" class="secao">
-      <h2 id="titulo-ordens">Ordens de Serviço</h2>
-      <form id="form-os" class="formulario" novalidate>
-        <div class="campo">
-          <label for="os-defeito">Descrição do defeito</label>
-          <input id="os-defeito" name="descricaoDefeito" type="text" required />
-        </div>
-        <div class="campo">
-          <label for="os-valor">Valor do serviço (R$)</label>
-          <input id="os-valor" name="valorServico" type="number" step="0.01" min="0" value="0.00" />
-        </div>
-        <button type="submit" class="btn-primario">Abrir Ordem de Serviço</button>
-      </form>
-
-      <div class="campo" style="margin-top: 20px;">
-        <label for="filtro-status">Filtrar por status</label>
-        <select id="filtro-status" name="status">
-          <option value="TODAS">Todas</option>
-          <option value="ABERTA">Aberta</option>
-          <option value="EM_ANDAMENTO">Em andamento</option>
-          <option value="CONCLUIDA">Concluída</option>
-        </select>
-      </div>
-
-      <ul id="lista-os" class="lista-os"></ul>
+      <div class="linha-filtro campo"><label for="filtro-status">Filtrar por status</label><select id="filtro-status" name="status"><option value="TODAS">Todas as ordens</option><option value="ABERTA">Aberta</option><option value="EM_ANDAMENTO">Em andamento</option><option value="CONCLUIDA">Concluída</option></select></div>
+      <ul id="lista-os" class="lista-os" aria-live="polite"></ul>
     </section>
 
-    <section id="autenticacao" aria-labelledby="titulo-auth" class="secao">
-      <h2 id="titulo-auth">Acesso do Operador (JWT)</h2>
+    <section id="autenticacao" aria-labelledby="titulo-auth" class="secao secao-acesso">
+      <p class="sobretitulo">ÁREA RESTRITA</p><h2 id="titulo-auth">Acesso do operador</h2>
+      <p class="texto-apoio">Entre para cadastrar clientes, equipamentos e ordens de serviço.</p>
       <form id="form-login" class="formulario" novalidate>
-        <div class="campo">
-          <label for="login-email">E-mail</label>
-          <input id="login-email" name="email" type="email" value="tecnico@techos.com" required />
-        </div>
-        <div class="campo">
-          <label for="login-senha">Senha</label>
-          <input id="login-senha" name="senha" type="password" value="TechOS@123" required />
-        </div>
+        <div class="campo"><label for="login-email">E-mail</label><input id="login-email" name="email" type="email" autocomplete="username" required /></div>
+        <div class="campo"><label for="login-senha">Senha</label><input id="login-senha" name="senha" type="password" autocomplete="current-password" required /></div>
         <button type="submit" class="btn-primario">Entrar</button>
       </form>
       <p id="estado-sessao" class="estado-sessao">Sessão: não autenticado</p>
+      <button id="btn-sair" class="btn-secundario oculto" type="button">Encerrar sessão</button>
     </section>
-
+  </main>
+  <footer class="rodape"><div class="container">TechOS · Gestão de Ordens de Serviço</div></footer>
   <script type="module" src="/js/app.js"></script>
 </body>
 </html>

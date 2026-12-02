@@ -1,264 +1,197 @@
 import { aplicarMascaraTelefone, validarTextoObrigatorio } from './mascaras.js';
 import { criarAlerta } from './alerta.js';
 
-const elementoAlerta = document.getElementById('alerta-feedback');
-const alerta = criarAlerta(elementoAlerta);
+const $ = (id) => document.getElementById(id);
+const alerta = criarAlerta($('alerta-feedback'));
+const listaOs = $('lista-os');
+const filtroStatus = $('filtro-status');
+const formCliente = $('form-cliente');
+const formEquipamento = $('form-equipamento');
+const formOs = $('form-os');
+const formLogin = $('form-login');
+const selectEquipamentoCliente = $('equipamento-cliente');
+const selectOsCliente = $('os-cliente');
+const selectOsEquipamento = $('os-equipamento');
+let clientes = [];
+let equipamentos = [];
+let ordens = [];
 
-const kpiAbertas = document.getElementById('kpi-abertas');
-const kpiAndamento = document.getElementById('kpi-andamento');
-const kpiConcluidas = document.getElementById('kpi-concluidas');
-const listaOs = document.getElementById('lista-os');
-const filtroStatus = document.getElementById('filtro-status');
-const estadoSessao = document.getElementById('estado-sessao');
-
-function obterToken() {
-  return sessionStorage.getItem('techos_token') || '';
+function tokenAtual() { return sessionStorage.getItem('techos_token') || ''; }
+function cabecalhosAutenticados() {
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenAtual()}` };
 }
-
-function atualizarEstadoSessao() {
-  if (!estadoSessao) return;
-  const nomeUsuario = sessionStorage.getItem('techos_usuario');
-  const token = obterToken();
-
-  if (token && nomeUsuario) {
-    estadoSessao.textContent = `Sessão ativa: ${nomeUsuario} (JWT configurado)`;
-  } else {
-    estadoSessao.textContent = 'Sessão: não autenticado';
-  }
+function atualizarSessao() {
+  const nome = sessionStorage.getItem('techos_usuario');
+  $('estado-sessao').textContent = tokenAtual() && nome ? `Sessão ativa: ${nome}` : 'Sessão: não autenticado';
+  $('btn-sair').classList.toggle('oculto', !tokenAtual());
 }
-
-function atualizarKpis(ordens) {
-  if (!kpiAbertas || !kpiAndamento || !kpiConcluidas) return;
-
-  kpiAbertas.textContent = String(ordens.filter((os) => os.status === 'ABERTA').length);
-  kpiAndamento.textContent = String(ordens.filter((os) => os.status === 'EM_ANDAMENTO').length);
-  kpiConcluidas.textContent = String(ordens.filter((os) => os.status === 'CONCLUIDA').length);
+async function requisicao(url, opcoes = {}) {
+  const resposta = await fetch(url, opcoes);
+  const resultado = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(resultado.mensagem || `Erro na solicitação (${resposta.status}).`);
+  return resultado.dados;
 }
-
-function renderizarOrdens(ordens) {
-  if (!listaOs) return;
-
-  listaOs.innerHTML = '';
-  if (!ordens.length) {
+function preencherSelect(select, itens, placeholder, labelFn) {
+  const valorAnterior = select.value;
+  select.replaceChildren(new Option(placeholder, ''));
+  for (const item of itens) select.add(new Option(labelFn(item), String(item.id)));
+  if (itens.some((item) => String(item.id) === valorAnterior)) select.value = valorAnterior;
+}
+function atualizarSelects() {
+  preencherSelect(selectEquipamentoCliente, clientes, 'Selecione um cliente', (c) => c.nome);
+  preencherSelect(selectOsCliente, clientes, 'Selecione um cliente', (c) => c.nome);
+  atualizarEquipamentosDoCliente(selectOsCliente.value);
+}
+function atualizarEquipamentosDoCliente(clienteId) {
+  const disponiveis = equipamentos.filter((e) => String(e.cliente_id ?? e.clienteId) === String(clienteId));
+  preencherSelect(selectOsEquipamento, disponiveis, clienteId ? 'Selecione um equipamento' : 'Selecione primeiro o cliente', (e) => `${e.modelo} · Série ${e.numero_serie ?? e.numeroSerie}`);
+  selectOsEquipamento.disabled = !clienteId || !disponiveis.length;
+}
+async function carregarClientes() {
+  clientes = await requisicao('/api/clientes');
+  atualizarSelects();
+}
+async function carregarEquipamentos() {
+  equipamentos = await requisicao('/api/equipamentos');
+  atualizarSelects();
+}
+function atualizarKpis(lista) {
+  $('kpi-abertas').textContent = lista.filter((os) => os.status === 'ABERTA').length;
+  $('kpi-andamento').textContent = lista.filter((os) => os.status === 'EM_ANDAMENTO').length;
+  $('kpi-concluidas').textContent = lista.filter((os) => os.status === 'CONCLUIDA').length;
+}
+function rotuloStatus(status) {
+  return ({ ABERTA: 'Aberta', EM_ANDAMENTO: 'Em andamento', CONCLUIDA: 'Concluída' })[status] || status;
+}
+function renderizarOrdens(lista) {
+  listaOs.replaceChildren();
+  if (!lista.length) {
     const vazio = document.createElement('li');
     vazio.className = 'item-os';
     vazio.textContent = 'Nenhuma ordem de serviço encontrada.';
-    listaOs.appendChild(vazio);
+    listaOs.append(vazio);
     return;
   }
-
-  for (const os of ordens) {
+  for (const os of lista) {
     const item = document.createElement('li');
     item.className = 'item-os';
-    item.textContent = `#${os.id} — ${os.descricaoDefeito} | Status: ${os.status} | Valor: R$ ${Number(os.valorServico || 0).toFixed(2)}`;
-    listaOs.appendChild(item);
+    const info = document.createElement('div');
+    info.className = 'os-info';
+    const titulo = document.createElement('strong');
+    titulo.textContent = `OS #${os.id} — ${os.descricaoDefeito}`;
+    const detalhe = document.createElement('span');
+    detalhe.textContent = `Cliente #${os.clienteId} · Equipamento #${os.equipamentoId} · R$ ${Number(os.valorServico || 0).toFixed(2)}`;
+    info.append(titulo, detalhe);
+    const acoes = document.createElement('div');
+    acoes.className = 'os-acoes';
+    const status = document.createElement('span');
+    status.className = `status status-${os.status}`;
+    status.textContent = rotuloStatus(os.status);
+    acoes.append(status);
+    if (tokenAtual() && os.status !== 'CONCLUIDA') {
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', `Atualizar status da ordem ${os.id}`);
+      const opcoes = os.status === 'ABERTA' ? ['ABERTA', 'EM_ANDAMENTO', 'CONCLUIDA'] : ['EM_ANDAMENTO', 'CONCLUIDA'];
+      for (const valor of opcoes) select.add(new Option(rotuloStatus(valor), valor));
+      select.value = os.status;
+      select.addEventListener('change', async () => {
+        try {
+          await requisicao(`/api/os/${os.id}/status`, { method: 'PATCH', headers: cabecalhosAutenticados(), body: JSON.stringify({ status: select.value }) });
+          alerta.mostrar('Status da ordem atualizado.', 'sucesso');
+          await carregarOrdens();
+        } catch (erro) { alerta.mostrar(erro.message, 'erro'); }
+      });
+      acoes.append(select);
+    }
+    item.append(info, acoes);
+    listaOs.append(item);
   }
 }
-
 async function carregarOrdens() {
   try {
-    const statusSelecionado = filtroStatus ? filtroStatus.value : 'TODAS';
-    const url = statusSelecionado && statusSelecionado !== 'TODAS'
-      ? `/api/os?status=${encodeURIComponent(statusSelecionado)}`
-      : '/api/os';
-
-    const resposta = await fetch(url);
-    const dados = await resposta.json();
-
-    if (!resposta.ok) {
-      throw new Error(dados.mensagem || 'Falha ao consultar ordens de serviço.');
-    }
-
-    const lista = Array.isArray(dados.dados) ? dados.dados : [];
-    renderizarOrdens(lista);
-
-    if (!statusSelecionado || statusSelecionado === 'TODAS') {
-      atualizarKpis(lista);
-    }
+    ordens = await requisicao('/api/os');
+    const status = filtroStatus.value;
+    const exibidas = status === 'TODAS' ? ordens : ordens.filter((os) => os.status === status);
+    renderizarOrdens(exibidas);
+    atualizarKpis(ordens);
   } catch (erro) {
-    alerta.mostrar(erro.message || 'Erro de comunicação com o servidor.', 'erro');
+    listaOs.replaceChildren();
+    const item = document.createElement('li');
+    item.className = 'item-os';
+    item.textContent = 'Não foi possível carregar as ordens. Verifique a conexão com o banco de dados.';
+    listaOs.append(item);
+    alerta.mostrar(erro.message, 'erro');
   }
 }
-
-const formLogin = document.getElementById('form-login');
-if (formLogin) {
-  formLogin.addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    const email = formLogin.email.value.trim();
-    const senha = formLogin.senha.value;
-
-    if (!email || !senha) {
-      alerta.mostrar('Informe e-mail e senha para autenticar.', 'erro');
-      return;
-    }
-
-    try {
-      const resposta = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, senha })
-      });
-
-      const resultado = await resposta.json();
-      if (!resposta.ok || !resultado.dados?.token) {
-        throw new Error(resultado.mensagem || 'Falha na autenticação.');
-      }
-
-      sessionStorage.setItem('techos_token', resultado.dados.token);
-      sessionStorage.setItem('techos_usuario', resultado.dados.usuario?.nome || email);
-      atualizarEstadoSessao();
-      alerta.mostrar('Login realizado com sucesso.', 'sucesso');
-    } catch (erro) {
-      alerta.mostrar(erro.message || 'Erro ao autenticar.', 'erro');
-    }
-  });
-}
-
-const inputTelefone = document.getElementById('cliente-telefone');
-if (inputTelefone) {
-  inputTelefone.addEventListener('input', (evento) => {
-    evento.target.value = aplicarMascaraTelefone(evento.target.value);
-  });
-}
-
-const formCliente = document.getElementById('form-cliente');
-if (formCliente) {
-  formCliente.addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    const nome = formCliente.nome.value;
-    const telefone = formCliente.telefone.value;
-
-    if (!validarTextoObrigatorio(nome) || telefone.replace(/\D/g, '').length < 10) {
-      alerta.mostrar('Informe um nome válido e um telefone com DDD.', 'erro');
-      return;
-    }
-
-    const token = obterToken();
-    if (!token) {
-      alerta.mostrar('Faça login primeiro para cadastrar clientes.', 'erro');
-      return;
-    }
-
-    try {
-      const resposta = await fetch('/api/clientes', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ nome: nome.trim(), telefone: telefone.trim() })
-      });
-
-      const resultado = await resposta.json();
-      if (!resposta.ok) {
-        throw new Error(resultado.mensagem || 'Não foi possível salvar o cliente.');
-      }
-
-      alerta.mostrar(`Cliente "${resultado.dados.nome}" salvo no banco.`, 'sucesso');
-      formCliente.reset();
-    } catch (erro) {
-      alerta.mostrar(erro.message || 'Erro ao salvar cliente.', 'erro');
-    }
-  });
-}
-
-const formEquipamento = document.getElementById('form-equipamento');
-if (formEquipamento) {
-  formEquipamento.addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    const modelo = formEquipamento.modelo.value;
-    const numeroSerie = formEquipamento.numeroSerie.value;
-
-    if (!validarTextoObrigatorio(modelo) || !validarTextoObrigatorio(numeroSerie)) {
-      alerta.mostrar('Preencha modelo e número de série válidos.', 'erro');
-      return;
-    }
-
-    const token = obterToken();
-    if (!token) {
-      alerta.mostrar('Faça login primeiro para cadastrar equipamentos.', 'erro');
-      return;
-    }
-
-    try {
-      const resposta = await fetch('/api/equipamentos', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          clienteId: 1,
-          modelo: modelo.trim(),
-          numeroSerie: numeroSerie.trim()
-        })
-      });
-
-      const resultado = await resposta.json();
-      if (!resposta.ok) {
-        throw new Error(resultado.mensagem || 'Não foi possível salvar o equipamento.');
-      }
-
-      alerta.mostrar(`Equipamento "${resultado.dados.modelo}" salvo no banco.`, 'sucesso');
-      formEquipamento.reset();
-    } catch (erro) {
-      alerta.mostrar(erro.message || 'Erro ao salvar equipamento.', 'erro');
-    }
-  });
-}
-
-const formOs = document.getElementById('form-os');
-if (formOs) {
-  formOs.addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    const descricaoDefeito = formOs.descricaoDefeito.value;
-    const valorServico = Number(formOs.valorServico.value || 0);
-
-    if (!validarTextoObrigatorio(descricaoDefeito)) {
-      alerta.mostrar('Descreva o defeito antes de abrir a Ordem de Serviço.', 'erro');
-      return;
-    }
-
-    const token = obterToken();
-    if (!token) {
-      alerta.mostrar('Faça login primeiro para obter o token JWT.', 'erro');
-      return;
-    }
-
-    try {
-      const resposta = await fetch('/api/os', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          clienteId: 1,
-          equipamentoId: 1,
-          descricaoDefeito: descricaoDefeito.trim(),
-          valorServico
-        })
-      });
-
-      const resultado = await resposta.json();
-      if (!resposta.ok) {
-        throw new Error(resultado.mensagem || 'Não foi possível abrir a Ordem de Serviço.');
-      }
-
-      alerta.mostrar('Ordem de serviço registada com status ABERTA.', 'sucesso');
-      formOs.reset();
-      await carregarOrdens();
-    } catch (erro) {
-      alerta.mostrar(erro.message || 'Erro ao enviar Ordem de Serviço.', 'erro');
-    }
-  });
-}
-
-if (filtroStatus) {
-  filtroStatus.addEventListener('change', () => {
-    carregarOrdens();
-  });
-}
-
-atualizarEstadoSessao();
-carregarOrdens();
+$('btn-sair').addEventListener('click', () => {
+  sessionStorage.removeItem('techos_token');
+  sessionStorage.removeItem('techos_usuario');
+  atualizarSessao();
+  renderizarOrdens(ordens);
+  alerta.mostrar('Sessão encerrada.', 'sucesso');
+});
+formLogin.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const email = formLogin.elements.namedItem('email').value.trim();
+  const senha = formLogin.elements.namedItem('senha').value;
+  if (!email || !senha) return alerta.mostrar('Informe e-mail e senha.', 'erro');
+  try {
+    const dados = await requisicao('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, senha }) });
+    sessionStorage.setItem('techos_token', dados.token);
+    sessionStorage.setItem('techos_usuario', dados.usuario?.nome || email);
+    atualizarSessao();
+    renderizarOrdens(ordens);
+    alerta.mostrar('Login realizado com sucesso.', 'sucesso');
+  } catch (erro) { alerta.mostrar(erro.message, 'erro'); }
+});
+const telefone = $('cliente-telefone');
+telefone.addEventListener('input', () => { telefone.value = aplicarMascaraTelefone(telefone.value); });
+formCliente.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const nome = formCliente.elements.namedItem('nome').value.trim();
+  const numero = telefone.value.trim();
+  if (!validarTextoObrigatorio(nome) || numero.replace(/\D/g, '').length < 10) return alerta.mostrar('Informe nome e telefone válidos com DDD.', 'erro');
+  if (!tokenAtual()) return alerta.mostrar('Faça login para cadastrar clientes.', 'erro');
+  try {
+    await requisicao('/api/clientes', { method: 'POST', headers: cabecalhosAutenticados(), body: JSON.stringify({ nome, telefone: numero }) });
+    formCliente.reset();
+    await carregarClientes();
+    alerta.mostrar('Cliente cadastrado com sucesso.', 'sucesso');
+  } catch (erro) { alerta.mostrar(erro.message, 'erro'); }
+});
+formEquipamento.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const clienteId = Number(selectEquipamentoCliente.value);
+  const modelo = formEquipamento.elements.namedItem('modelo').value.trim();
+  const numeroSerie = formEquipamento.elements.namedItem('numeroSerie').value.trim();
+  if (!clienteId || !validarTextoObrigatorio(modelo) || !validarTextoObrigatorio(numeroSerie)) return alerta.mostrar('Selecione o cliente e preencha modelo e número de série.', 'erro');
+  if (!tokenAtual()) return alerta.mostrar('Faça login para cadastrar equipamentos.', 'erro');
+  try {
+    await requisicao('/api/equipamentos', { method: 'POST', headers: cabecalhosAutenticados(), body: JSON.stringify({ clienteId, modelo, numeroSerie }) });
+    formEquipamento.reset();
+    await carregarEquipamentos();
+    alerta.mostrar('Equipamento cadastrado com sucesso.', 'sucesso');
+  } catch (erro) { alerta.mostrar(erro.message, 'erro'); }
+});
+selectOsCliente.addEventListener('change', () => atualizarEquipamentosDoCliente(selectOsCliente.value));
+formOs.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const clienteId = Number(selectOsCliente.value);
+  const equipamentoId = Number(selectOsEquipamento.value);
+  const descricaoDefeito = formOs.elements.namedItem('descricaoDefeito').value.trim();
+  const valorServico = Number(formOs.elements.namedItem('valorServico').value);
+  if (!clienteId || !equipamentoId || !validarTextoObrigatorio(descricaoDefeito) || descricaoDefeito.length < 3 || !Number.isFinite(valorServico) || valorServico < 0) return alerta.mostrar('Selecione cliente e equipamento e preencha os dados da ordem corretamente.', 'erro');
+  if (!tokenAtual()) return alerta.mostrar('Faça login para abrir uma ordem de serviço.', 'erro');
+  try {
+    await requisicao('/api/os', { method: 'POST', headers: cabecalhosAutenticados(), body: JSON.stringify({ clienteId, equipamentoId, descricaoDefeito, valorServico }) });
+    formOs.reset();
+    selectOsEquipamento.disabled = true;
+    selectOsEquipamento.replaceChildren(new Option('Selecione primeiro o cliente', ''));
+    await carregarOrdens();
+    alerta.mostrar('Ordem de serviço aberta com sucesso.', 'sucesso');
+  } catch (erro) { alerta.mostrar(erro.message, 'erro'); }
+});
+filtroStatus.addEventListener('change', carregarOrdens);
+atualizarSessao();
+renderizarOrdens([]);
+Promise.all([carregarClientes(), carregarEquipamentos(), carregarOrdens()]).catch((erro) => alerta.mostrar(erro.message, 'erro'));
