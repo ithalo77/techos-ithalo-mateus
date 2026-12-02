@@ -25,6 +25,18 @@
   <main class="container principal">
     <div id="alerta-feedback" class="alerta oculto" role="status" aria-live="polite"></div>
 
+    <section id="autenticacao" aria-labelledby="titulo-auth" class="secao secao-acesso">
+      <p class="sobretitulo">ÁREA RESTRITA</p><h2 id="titulo-auth">Acesso do operador</h2>
+      <p class="texto-apoio">Entre para cadastrar clientes, equipamentos e ordens de serviço.</p>
+      <form id="form-login" class="formulario" novalidate>
+        <div class="campo"><label for="login-email">E-mail</label><input id="login-email" name="email" type="email" autocomplete="username" required /></div>
+        <div class="campo"><label for="login-senha">Senha</label><input id="login-senha" name="senha" type="password" autocomplete="current-password" required /></div>
+        <button type="submit" class="btn-primario">Entrar</button>
+      </form>
+      <p id="estado-sessao" class="estado-sessao">Sessão: não autenticado</p>
+      <button id="btn-sair" class="btn-secundario oculto" type="button">Encerrar sessão</button>
+    </section>
+
     <section id="painel" aria-labelledby="titulo-painel" class="secao">
       <p class="sobretitulo">CENTRAL DE OPERAÇÕES</p>
       <h1 id="titulo-painel">Painel de Ordens de Serviço</h1>
@@ -69,17 +81,7 @@
       <ul id="lista-os" class="lista-os" aria-live="polite"></ul>
     </section>
 
-    <section id="autenticacao" aria-labelledby="titulo-auth" class="secao secao-acesso">
-      <p class="sobretitulo">ÁREA RESTRITA</p><h2 id="titulo-auth">Acesso do operador</h2>
-      <p class="texto-apoio">Entre para cadastrar clientes, equipamentos e ordens de serviço.</p>
-      <form id="form-login" class="formulario" novalidate>
-        <div class="campo"><label for="login-email">E-mail</label><input id="login-email" name="email" type="email" autocomplete="username" required /></div>
-        <div class="campo"><label for="login-senha">Senha</label><input id="login-senha" name="senha" type="password" autocomplete="current-password" required /></div>
-        <button type="submit" class="btn-primario">Entrar</button>
-      </form>
-      <p id="estado-sessao" class="estado-sessao">Sessão: não autenticado</p>
-      <button id="btn-sair" class="btn-secundario oculto" type="button">Encerrar sessão</button>
-    </section>
+
   </main>
   <footer class="rodape"><div class="container">TechOS · Gestão de Ordens de Serviço</div></footer>
   <script type="module" src="/js/app.js"></script>
