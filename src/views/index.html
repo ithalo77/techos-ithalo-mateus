@@ -1,89 +1,30 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="description" content="TechOS — sistema de gestão de clientes, equipamentos e ordens de serviço." />
-  <title>TechOS — Gestão de Ordens de Serviço</title>
-  <link rel="stylesheet" href="/css/style.css" />
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><meta name="description" content="TechOS — gestão profissional de assistência técnica">
+<title>TechOS | Gestão inteligente</title><link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <header class="topo">
-    <div class="container topo-conteudo">
-      <a class="marca" href="#painel" aria-label="TechOS - início">TechOS</a>
-      <nav aria-label="Navegação principal" class="menu-navegacao">
-        <a href="#painel" class="link-nav">Painel</a>
-        <a href="#clientes" class="link-nav">Clientes</a>
-        <a href="#equipamentos" class="link-nav">Equipamentos</a>
-        <a href="#ordens" class="link-nav">Ordens de Serviço</a>
-        <a href="#autenticacao" class="link-nav">Acesso</a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container principal">
-    <div id="alerta-feedback" class="alerta oculto" role="status" aria-live="polite"></div>
-
-    <section id="autenticacao" aria-labelledby="titulo-auth" class="secao secao-acesso">
-      <p class="sobretitulo">ÁREA RESTRITA</p><h2 id="titulo-auth">Acesso do operador</h2>
-      <p class="texto-apoio">Entre para cadastrar clientes, equipamentos e ordens de serviço.</p>
-      <form id="form-login" class="formulario" novalidate>
-        <div class="campo"><label for="login-email">E-mail</label><input id="login-email" name="email" type="email" autocomplete="username" required /></div>
-        <div class="campo"><label for="login-senha">Senha</label><input id="login-senha" name="senha" type="password" autocomplete="current-password" required /></div>
-        <button type="submit" class="btn-primario">Entrar</button>
-      </form>
-      <p id="estado-sessao" class="estado-sessao">Sessão: não autenticado</p>
-      <button id="btn-sair" class="btn-secundario oculto" type="button">Encerrar sessão</button>
-    </section>
-
-    <section id="painel" aria-labelledby="titulo-painel" class="secao">
-      <p class="sobretitulo">CENTRAL DE OPERAÇÕES</p>
-      <h1 id="titulo-painel">Painel de Ordens de Serviço</h1>
-      <p class="texto-apoio">Acompanhe os atendimentos e mantenha os registros da assistência organizados.</p>
-      <div class="grid-resumo">
-        <article class="cartao cartao-abertas"><h2>Abertas</h2><p class="valor-kpi" id="kpi-abertas">0</p></article>
-        <article class="cartao cartao-andamento"><h2>Em andamento</h2><p class="valor-kpi" id="kpi-andamento">0</p></article>
-        <article class="cartao cartao-concluidas"><h2>Concluídas</h2><p class="valor-kpi" id="kpi-concluidas">0</p></article>
-      </div>
-    </section>
-
-    <section id="clientes" aria-labelledby="titulo-clientes" class="secao">
-      <div class="cabecalho-secao"><div><p class="sobretitulo">CADASTROS</p><h2 id="titulo-clientes">Clientes</h2></div></div>
-      <form id="form-cliente" class="formulario" novalidate>
-        <div class="campo"><label for="cliente-nome">Nome completo</label><input id="cliente-nome" name="nome" type="text" autocomplete="name" minlength="2" required /></div>
-        <div class="campo"><label for="cliente-telefone">Telefone</label><input id="cliente-telefone" name="telefone" type="tel" placeholder="(81) 99999-9999" maxlength="15" autocomplete="tel" required /></div>
-        <button type="submit" class="btn-primario">Salvar cliente</button>
-      </form>
-      <p class="texto-apoio">Cadastre o cliente antes de registrar seus equipamentos.</p>
-    </section>
-
-    <section id="equipamentos" aria-labelledby="titulo-equipamentos" class="secao">
-      <p class="sobretitulo">CADASTROS</p><h2 id="titulo-equipamentos">Equipamentos</h2>
-      <form id="form-equipamento" class="formulario" novalidate>
-        <div class="campo"><label for="equipamento-cliente">Cliente responsável</label><select id="equipamento-cliente" name="clienteId" required><option value="">Selecione um cliente</option></select></div>
-        <div class="campo"><label for="equipamento-modelo">Modelo</label><input id="equipamento-modelo" name="modelo" type="text" required /></div>
-        <div class="campo"><label for="equipamento-serie">Número de série</label><input id="equipamento-serie" name="numeroSerie" type="text" required /></div>
-        <button type="submit" class="btn-primario">Salvar equipamento</button>
-      </form>
-    </section>
-
-    <section id="ordens" aria-labelledby="titulo-ordens" class="secao">
-      <p class="sobretitulo">ATENDIMENTO</p><h2 id="titulo-ordens">Ordens de Serviço</h2>
-      <form id="form-os" class="formulario" novalidate>
-        <div class="campo"><label for="os-cliente">Cliente</label><select id="os-cliente" name="clienteId" required><option value="">Selecione um cliente</option></select></div>
-        <div class="campo"><label for="os-equipamento">Equipamento</label><select id="os-equipamento" name="equipamentoId" required disabled><option value="">Selecione primeiro o cliente</option></select></div>
-        <div class="campo"><label for="os-defeito">Descrição do defeito</label><input id="os-defeito" name="descricaoDefeito" type="text" minlength="3" required /></div>
-        <div class="campo"><label for="os-valor">Valor do serviço (R$)</label><input id="os-valor" name="valorServico" type="number" step="0.01" min="0" value="0.00" required /></div>
-        <button type="submit" class="btn-primario">Abrir ordem de serviço</button>
-      </form>
-      <div class="linha-filtro campo"><label for="filtro-status">Filtrar por status</label><select id="filtro-status" name="status"><option value="TODAS">Todas as ordens</option><option value="ABERTA">Aberta</option><option value="EM_ANDAMENTO">Em andamento</option><option value="CONCLUIDA">Concluída</option></select></div>
-      <ul id="lista-os" class="lista-os" aria-live="polite"></ul>
-    </section>
-
-
-  </main>
-  <footer class="rodape"><div class="container">TechOS · Gestão de Ordens de Serviço</div></footer>
-  <script type="module" src="/js/app.js"></script>
-</body>
-</html>
+<div id="login-screen" class="login-screen">
+ <div class="login-visual"><div class="brand brand-light"><span class="brand-mark">T</span> TechOS</div><div class="login-message"><span class="eyebrow">GESTÃO INTELIGENTE</span><h1>Seu trabalho,<br><em>sob controle.</em></h1><p>Uma plataforma simples e completa para organizar clientes, equipamentos e serviços.</p></div><div class="login-foot">TechOS · Gestão de assistência técnica</div></div>
+ <div class="login-panel"><form id="form-login" class="login-card"><div class="brand brand-dark"><span class="brand-mark">T</span> TechOS</div><span class="eyebrow">BEM-VINDO DE VOLTA</span><h2>Acesse sua conta</h2><p class="muted">Entre com suas credenciais de operador.</p><label>E-mail<input name="email" type="email" placeholder="operador@empresa.com" autocomplete="username" required></label><label>Senha<input name="senha" type="password" placeholder="Digite sua senha" autocomplete="current-password" required></label><button class="btn btn-primary btn-wide" type="submit">Entrar no sistema <span>→</span></button><p class="login-hint">Acesso protegido para operadores autorizados.</p></form></div>
+</div>
+<div id="app-shell" class="app-shell hidden">
+ <aside class="sidebar" id="sidebar"><a class="brand brand-light sidebar-brand" href="#" data-page="dashboard"><span class="brand-mark">T</span> TechOS</a><div class="workspace"><span class="workspace-dot"></span><div><strong>Central de serviços</strong><small>Painel operacional</small></div></div><span class="nav-label">MENU PRINCIPAL</span>
+ <nav class="side-nav">
+ <button class="nav-link active" data-page="dashboard"><span class="nav-icon">▦</span> Dashboard</button>
+ <button class="nav-link" data-page="clientes"><span class="nav-icon">♙</span> Clientes</button>
+ <button class="nav-link" data-page="equipamentos"><span class="nav-icon">▣</span> Equipamentos</button>
+ <button class="nav-link" data-page="ordens"><span class="nav-icon">☷</span> Ordens de serviço</button>
+ </nav><div class="sidebar-bottom"><div class="help-card"><strong>Precisa de ajuda?</strong><p>Gerencie sua operação com mais agilidade.</p></div><button id="btn-sair" class="logout-btn">↪ <span>Sair da conta</span></button></div></aside>
+ <main class="main-area"><header class="topbar"><button id="menu-toggle" class="menu-toggle" aria-label="Abrir menu">☰</button><div class="breadcrumb">Workspace <span>/</span> <strong id="page-breadcrumb">Dashboard</strong></div><div class="topbar-right"><span class="live-dot"></span><span class="online-label">Sistema operacional</span><div class="avatar" id="avatar">OP</div><div class="user-meta"><strong id="user-name">Operador</strong><small id="user-role">Operador</small></div></div></header>
+ <div id="feedback" class="feedback hidden" role="status"></div>
+ <div class="content">
+ <section class="page active" id="page-dashboard"><div class="page-heading"><div><span class="eyebrow">VISÃO GERAL</span><h1>Dashboard</h1><p>Acompanhe os principais números da sua operação.</p></div><div class="date-chip" id="today-date"></div></div>
+ <div class="stats-grid"><article class="stat-card"><div class="stat-top"><span>Total de clientes</span><span class="stat-icon blue">♙</span></div><strong id="stat-clientes">0</strong><small>Clientes cadastrados</small></article><article class="stat-card"><div class="stat-top"><span>Equipamentos</span><span class="stat-icon violet">▣</span></div><strong id="stat-equipamentos">0</strong><small>Equipamentos registrados</small></article><article class="stat-card"><div class="stat-top"><span>OS em aberto</span><span class="stat-icon orange">◷</span></div><strong id="stat-abertas">0</strong><small>Aguardando atendimento</small></article><article class="stat-card"><div class="stat-top"><span>Concluídas</span><span class="stat-icon green">✓</span></div><strong id="stat-concluidas">0</strong><small>Serviços finalizados</small></article></div>
+ <div class="dashboard-grid"><article class="panel"><div class="panel-heading"><div><h2>Ordens recentes</h2><p>Últimas movimentações registradas</p></div><button class="text-button" data-page="ordens">Ver todas →</button></div><div class="table-wrap"><table><thead><tr><th>ORDEM</th><th>DESCRIÇÃO</th><th>VALOR</th><th>STATUS</th></tr></thead><tbody id="recent-orders"><tr><td colspan="4" class="empty">Carregando ordens...</td></tr></tbody></table></div></article><article class="panel quick-panel"><div class="panel-heading"><div><h2>Acesso rápido</h2><p>Atalhos para sua rotina</p></div></div><button class="quick-action" data-page="clientes"><span class="quick-icon blue">＋</span><span><strong>Novo cliente</strong><small>Adicionar cliente à base</small></span><b>→</b></button><button class="quick-action" data-page="equipamentos"><span class="quick-icon violet">＋</span><span><strong>Novo equipamento</strong><small>Registrar equipamento</small></span><b>→</b></button><button class="quick-action" data-page="ordens"><span class="quick-icon orange">＋</span><span><strong>Abrir ordem de serviço</strong><small>Criar novo atendimento</small></span><b>→</b></button></article></div></section>
+ <section class="page" id="page-clientes"><div class="page-heading"><div><span class="eyebrow">CADASTROS</span><h1>Clientes</h1><p>Gerencie os clientes da sua assistência técnica.</p></div><button class="btn btn-primary" id="focus-cliente">＋ Novo cliente</button></div><div class="panel form-panel" id="cliente-form-panel"><div class="panel-heading"><div><h2>Cadastrar cliente</h2><p>Preencha os dados para adicionar um novo cliente.</p></div><span class="form-step">NOVO REGISTRO</span></div><form id="form-cliente" class="form-grid"><label>Nome completo<input name="nome" placeholder="Ex.: Maria da Silva" minlength="2" required></label><label>Telefone<input name="telefone" placeholder="(00) 00000-0000" maxlength="15" required></label><div class="form-actions"><button class="btn btn-primary" type="submit">Salvar cliente</button><button class="btn btn-ghost" type="reset">Limpar</button></div></form></div><div class="panel"><div class="panel-heading list-heading"><div><h2>Todos os clientes</h2><p><span id="clientes-count">0</span> registros encontrados</p></div><div class="search-box"><span>⌕</span><input id="search-clientes" placeholder="Buscar cliente..."></div></div><div class="table-wrap"><table><thead><tr><th>CLIENTE</th><th>TELEFONE</th><th>CADASTRO</th><th>ID</th></tr></thead><tbody id="clientes-table"><tr><td colspan="4" class="empty">Carregando clientes...</td></tr></tbody></table></div></div></section>
+ <section class="page" id="page-equipamentos"><div class="page-heading"><div><span class="eyebrow">PATRIMÔNIO</span><h1>Equipamentos</h1><p>Cadastre e acompanhe os equipamentos dos seus clientes.</p></div><button class="btn btn-primary" id="focus-equipamento">＋ Novo equipamento</button></div><div class="panel form-panel" id="equipamento-form-panel"><div class="panel-heading"><div><h2>Cadastrar equipamento</h2><p>Vincule o equipamento ao cliente responsável.</p></div><span class="form-step">NOVO REGISTRO</span></div><form id="form-equipamento" class="form-grid three-cols"><label>Cliente responsável<select name="clienteId" id="equip-cliente" required><option value="">Selecione um cliente</option></select></label><label>Modelo do equipamento<input name="modelo" placeholder="Ex.: Notebook Dell Inspiron" required></label><label>Número de série<input name="numeroSerie" placeholder="Ex.: SN-2026-001" required></label><div class="form-actions"><button class="btn btn-primary" type="submit">Salvar equipamento</button><button class="btn btn-ghost" type="reset">Limpar</button></div></form></div><div class="panel"><div class="panel-heading list-heading"><div><h2>Todos os equipamentos</h2><p><span id="equipamentos-count">0</span> registros encontrados</p></div><div class="search-box"><span>⌕</span><input id="search-equipamentos" placeholder="Buscar equipamento..."></div></div><div class="table-wrap"><table><thead><tr><th>EQUIPAMENTO</th><th>Nº DE SÉRIE</th><th>CLIENTE</th><th>ID</th></tr></thead><tbody id="equipamentos-table"><tr><td colspan="4" class="empty">Carregando equipamentos...</td></tr></tbody></table></div></div></section>
+ <section class="page" id="page-ordens"><div class="page-heading"><div><span class="eyebrow">ATENDIMENTO TÉCNICO</span><h1>Ordens de serviço</h1><p>Abra, acompanhe e atualize os atendimentos.</p></div><button class="btn btn-primary" id="focus-os">＋ Nova ordem</button></div><div class="panel form-panel" id="os-form-panel"><div class="panel-heading"><div><h2>Abrir ordem de serviço</h2><p>Informe o cliente, equipamento e detalhes do atendimento.</p></div><span class="form-step">NOVO ATENDIMENTO</span></div><form id="form-os" class="form-grid three-cols"><label>Cliente<select name="clienteId" id="os-cliente" required><option value="">Selecione um cliente</option></select></label><label>Equipamento<select name="equipamentoId" id="os-equipamento" required disabled><option value="">Selecione primeiro o cliente</option></select></label><label>Valor do serviço<input name="valorServico" type="number" min="0" step="0.01" value="0.00" required></label><label class="full-field">Descrição do problema<input name="descricaoDefeito" placeholder="Descreva o problema relatado pelo cliente..." minlength="3" required></label><div class="form-actions"><button class="btn btn-primary" type="submit">＋ Abrir ordem de serviço</button><button class="btn btn-ghost" type="reset">Limpar</button></div></form></div><div class="panel"><div class="panel-heading list-heading"><div><h2>Todas as ordens</h2><p><span id="ordens-count">0</span> registros encontrados</p></div><div class="table-tools"><div class="search-box"><span>⌕</span><input id="search-ordens" placeholder="Buscar ordem..."></div><select id="filter-status" class="filter-select"><option value="">Todos os status</option><option value="ABERTA">Aberta</option><option value="EM_ANDAMENTO">Em andamento</option><option value="CONCLUIDA">Concluída</option></select></div></div><div class="table-wrap"><table><thead><tr><th>ORDEM</th><th>CLIENTE / EQUIPAMENTO</th><th>DESCRIÇÃO</th><th>VALOR</th><th>ABERTURA</th><th>STATUS</th></tr></thead><tbody id="ordens-table"><tr><td colspan="6" class="empty">Carregando ordens...</td></tr></tbody></table></div></div></section>
+ </div><footer class="footer"><span>© 2026 TechOS · Gestão de assistência técnica</span><span>Feito para simplificar sua operação.</span></footer></main></div><script type="module" src="/js/app.js"></script></body></html>
