@@ -1,197 +1,39 @@
-import { aplicarMascaraTelefone, validarTextoObrigatorio } from './mascaras.js';
-import { criarAlerta } from './alerta.js';
-
 const $ = (id) => document.getElementById(id);
-const alerta = criarAlerta($('alerta-feedback'));
-const listaOs = $('lista-os');
-const filtroStatus = $('filtro-status');
-const formCliente = $('form-cliente');
-const formEquipamento = $('form-equipamento');
-const formOs = $('form-os');
-const formLogin = $('form-login');
-const selectEquipamentoCliente = $('equipamento-cliente');
-const selectOsCliente = $('os-cliente');
-const selectOsEquipamento = $('os-equipamento');
-let clientes = [];
-let equipamentos = [];
-let ordens = [];
-
-function tokenAtual() { return sessionStorage.getItem('techos_token') || ''; }
-function cabecalhosAutenticados() {
-  return { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenAtual()}` };
-}
-function atualizarSessao() {
-  const nome = sessionStorage.getItem('techos_usuario');
-  $('estado-sessao').textContent = tokenAtual() && nome ? `Sessão ativa: ${nome}` : 'Sessão: não autenticado';
-  $('btn-sair').classList.toggle('oculto', !tokenAtual());
-}
-async function requisicao(url, opcoes = {}) {
-  const resposta = await fetch(url, opcoes);
-  const resultado = await resposta.json().catch(() => ({}));
-  if (!resposta.ok) throw new Error(resultado.mensagem || `Erro na solicitação (${resposta.status}).`);
-  return resultado.dados;
-}
-function preencherSelect(select, itens, placeholder, labelFn) {
-  const valorAnterior = select.value;
-  select.replaceChildren(new Option(placeholder, ''));
-  for (const item of itens) select.add(new Option(labelFn(item), String(item.id)));
-  if (itens.some((item) => String(item.id) === valorAnterior)) select.value = valorAnterior;
-}
-function atualizarSelects() {
-  preencherSelect(selectEquipamentoCliente, clientes, 'Selecione um cliente', (c) => c.nome);
-  preencherSelect(selectOsCliente, clientes, 'Selecione um cliente', (c) => c.nome);
-  atualizarEquipamentosDoCliente(selectOsCliente.value);
-}
-function atualizarEquipamentosDoCliente(clienteId) {
-  const disponiveis = equipamentos.filter((e) => String(e.cliente_id ?? e.clienteId) === String(clienteId));
-  preencherSelect(selectOsEquipamento, disponiveis, clienteId ? 'Selecione um equipamento' : 'Selecione primeiro o cliente', (e) => `${e.modelo} · Série ${e.numero_serie ?? e.numeroSerie}`);
-  selectOsEquipamento.disabled = !clienteId || !disponiveis.length;
-}
-async function carregarClientes() {
-  clientes = await requisicao('/api/clientes');
-  atualizarSelects();
-}
-async function carregarEquipamentos() {
-  equipamentos = await requisicao('/api/equipamentos');
-  atualizarSelects();
-}
-function atualizarKpis(lista) {
-  $('kpi-abertas').textContent = lista.filter((os) => os.status === 'ABERTA').length;
-  $('kpi-andamento').textContent = lista.filter((os) => os.status === 'EM_ANDAMENTO').length;
-  $('kpi-concluidas').textContent = lista.filter((os) => os.status === 'CONCLUIDA').length;
-}
-function rotuloStatus(status) {
-  return ({ ABERTA: 'Aberta', EM_ANDAMENTO: 'Em andamento', CONCLUIDA: 'Concluída' })[status] || status;
-}
-function renderizarOrdens(lista) {
-  listaOs.replaceChildren();
-  if (!lista.length) {
-    const vazio = document.createElement('li');
-    vazio.className = 'item-os';
-    vazio.textContent = 'Nenhuma ordem de serviço encontrada.';
-    listaOs.append(vazio);
-    return;
-  }
-  for (const os of lista) {
-    const item = document.createElement('li');
-    item.className = 'item-os';
-    const info = document.createElement('div');
-    info.className = 'os-info';
-    const titulo = document.createElement('strong');
-    titulo.textContent = `OS #${os.id} — ${os.descricaoDefeito}`;
-    const detalhe = document.createElement('span');
-    detalhe.textContent = `Cliente #${os.clienteId} · Equipamento #${os.equipamentoId} · R$ ${Number(os.valorServico || 0).toFixed(2)}`;
-    info.append(titulo, detalhe);
-    const acoes = document.createElement('div');
-    acoes.className = 'os-acoes';
-    const status = document.createElement('span');
-    status.className = `status status-${os.status}`;
-    status.textContent = rotuloStatus(os.status);
-    acoes.append(status);
-    if (tokenAtual() && os.status !== 'CONCLUIDA') {
-      const select = document.createElement('select');
-      select.setAttribute('aria-label', `Atualizar status da ordem ${os.id}`);
-      const opcoes = os.status === 'ABERTA' ? ['ABERTA', 'EM_ANDAMENTO', 'CONCLUIDA'] : ['EM_ANDAMENTO', 'CONCLUIDA'];
-      for (const valor of opcoes) select.add(new Option(rotuloStatus(valor), valor));
-      select.value = os.status;
-      select.addEventListener('change', async () => {
-        try {
-          await requisicao(`/api/os/${os.id}/status`, { method: 'PATCH', headers: cabecalhosAutenticados(), body: JSON.stringify({ status: select.value }) });
-          alerta.mostrar('Status da ordem atualizado.', 'sucesso');
-          await carregarOrdens();
-        } catch (erro) { alerta.mostrar(erro.message, 'erro'); }
-      });
-      acoes.append(select);
-    }
-    item.append(info, acoes);
-    listaOs.append(item);
-  }
-}
-async function carregarOrdens() {
-  try {
-    ordens = await requisicao('/api/os');
-    const status = filtroStatus.value;
-    const exibidas = status === 'TODAS' ? ordens : ordens.filter((os) => os.status === status);
-    renderizarOrdens(exibidas);
-    atualizarKpis(ordens);
-  } catch (erro) {
-    listaOs.replaceChildren();
-    const item = document.createElement('li');
-    item.className = 'item-os';
-    item.textContent = 'Não foi possível carregar as ordens. Verifique a conexão com o banco de dados.';
-    listaOs.append(item);
-    alerta.mostrar(erro.message, 'erro');
-  }
-}
-$('btn-sair').addEventListener('click', () => {
-  sessionStorage.removeItem('techos_token');
-  sessionStorage.removeItem('techos_usuario');
-  atualizarSessao();
-  renderizarOrdens(ordens);
-  alerta.mostrar('Sessão encerrada.', 'sucesso');
-});
-formLogin.addEventListener('submit', async (evento) => {
-  evento.preventDefault();
-  const email = formLogin.elements.namedItem('email').value.trim();
-  const senha = formLogin.elements.namedItem('senha').value;
-  if (!email || !senha) return alerta.mostrar('Informe e-mail e senha.', 'erro');
-  try {
-    const dados = await requisicao('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, senha }) });
-    sessionStorage.setItem('techos_token', dados.token);
-    sessionStorage.setItem('techos_usuario', dados.usuario?.nome || email);
-    atualizarSessao();
-    renderizarOrdens(ordens);
-    alerta.mostrar('Login realizado com sucesso.', 'sucesso');
-  } catch (erro) { alerta.mostrar(erro.message, 'erro'); }
-});
-const telefone = $('cliente-telefone');
-telefone.addEventListener('input', () => { telefone.value = aplicarMascaraTelefone(telefone.value); });
-formCliente.addEventListener('submit', async (evento) => {
-  evento.preventDefault();
-  const nome = formCliente.elements.namedItem('nome').value.trim();
-  const numero = telefone.value.trim();
-  if (!validarTextoObrigatorio(nome) || numero.replace(/\D/g, '').length < 10) return alerta.mostrar('Informe nome e telefone válidos com DDD.', 'erro');
-  if (!tokenAtual()) return alerta.mostrar('Faça login para cadastrar clientes.', 'erro');
-  try {
-    await requisicao('/api/clientes', { method: 'POST', headers: cabecalhosAutenticados(), body: JSON.stringify({ nome, telefone: numero }) });
-    formCliente.reset();
-    await carregarClientes();
-    alerta.mostrar('Cliente cadastrado com sucesso.', 'sucesso');
-  } catch (erro) { alerta.mostrar(erro.message, 'erro'); }
-});
-formEquipamento.addEventListener('submit', async (evento) => {
-  evento.preventDefault();
-  const clienteId = Number(selectEquipamentoCliente.value);
-  const modelo = formEquipamento.elements.namedItem('modelo').value.trim();
-  const numeroSerie = formEquipamento.elements.namedItem('numeroSerie').value.trim();
-  if (!clienteId || !validarTextoObrigatorio(modelo) || !validarTextoObrigatorio(numeroSerie)) return alerta.mostrar('Selecione o cliente e preencha modelo e número de série.', 'erro');
-  if (!tokenAtual()) return alerta.mostrar('Faça login para cadastrar equipamentos.', 'erro');
-  try {
-    await requisicao('/api/equipamentos', { method: 'POST', headers: cabecalhosAutenticados(), body: JSON.stringify({ clienteId, modelo, numeroSerie }) });
-    formEquipamento.reset();
-    await carregarEquipamentos();
-    alerta.mostrar('Equipamento cadastrado com sucesso.', 'sucesso');
-  } catch (erro) { alerta.mostrar(erro.message, 'erro'); }
-});
-selectOsCliente.addEventListener('change', () => atualizarEquipamentosDoCliente(selectOsCliente.value));
-formOs.addEventListener('submit', async (evento) => {
-  evento.preventDefault();
-  const clienteId = Number(selectOsCliente.value);
-  const equipamentoId = Number(selectOsEquipamento.value);
-  const descricaoDefeito = formOs.elements.namedItem('descricaoDefeito').value.trim();
-  const valorServico = Number(formOs.elements.namedItem('valorServico').value);
-  if (!clienteId || !equipamentoId || !validarTextoObrigatorio(descricaoDefeito) || descricaoDefeito.length < 3 || !Number.isFinite(valorServico) || valorServico < 0) return alerta.mostrar('Selecione cliente e equipamento e preencha os dados da ordem corretamente.', 'erro');
-  if (!tokenAtual()) return alerta.mostrar('Faça login para abrir uma ordem de serviço.', 'erro');
-  try {
-    await requisicao('/api/os', { method: 'POST', headers: cabecalhosAutenticados(), body: JSON.stringify({ clienteId, equipamentoId, descricaoDefeito, valorServico }) });
-    formOs.reset();
-    selectOsEquipamento.disabled = true;
-    selectOsEquipamento.replaceChildren(new Option('Selecione primeiro o cliente', ''));
-    await carregarOrdens();
-    alerta.mostrar('Ordem de serviço aberta com sucesso.', 'sucesso');
-  } catch (erro) { alerta.mostrar(erro.message, 'erro'); }
-});
-filtroStatus.addEventListener('change', carregarOrdens);
-atualizarSessao();
-renderizarOrdens([]);
-Promise.all([carregarClientes(), carregarEquipamentos(), carregarOrdens()]).catch((erro) => alerta.mostrar(erro.message, 'erro'));
+const state = { clientes: [], equipamentos: [], ordens: [], page: 'dashboard' };
+const token = () => sessionStorage.getItem('techos_token') || '';
+const authHeaders = () => ({'Content-Type':'application/json', Authorization:'Bearer '+token()});
+const money = (v) => Number(v || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const date = (v) => v ? new Date(v).toLocaleDateString('pt-BR') : '—';
+const statusLabel = (s) => ({ABERTA:'Aberta',EM_ANDAMENTO:'Em andamento',CONCLUIDA:'Concluída'})[s] || s || '—';
+let feedbackTimer;
+function notify(message,error=false){const el=$('feedback');el.textContent=message;el.classList.remove('hidden','error');if(error)el.classList.add('error');clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>el.classList.add('hidden'),4000)}
+async function api(url,options={}){const response=await fetch(url,options);const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.mensagem||'Não foi possível concluir a operação.');return payload.dados}
+function setLoggedIn(data){sessionStorage.setItem('techos_token',data.token);sessionStorage.setItem('techos_usuario',data.usuario?.nome||'Operador');sessionStorage.setItem('techos_perfil',data.usuario?.perfil||'OPERADOR');showApp()}
+function showApp(){ $('login-screen').classList.add('hidden');$('app-shell').classList.remove('hidden');const name=sessionStorage.getItem('techos_usuario')||'Operador';$('user-name').textContent=name;$('user-role').textContent=sessionStorage.getItem('techos_perfil')||'Operador';$('avatar').textContent=name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();loadAll()}
+function showLogin(){ $('app-shell').classList.add('hidden');$('login-screen').classList.remove('hidden') }
+function navigate(page){if(!$(`page-${page}`))return;state.page=page;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${page}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const labels={dashboard:'Dashboard',clientes:'Clientes',equipamentos:'Equipamentos',ordens:'Ordens de serviço'};$('page-breadcrumb').textContent=labels[page];$('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'})}
+async function loadAll(){try{const results=await Promise.all([api('/api/clientes'),api('/api/equipamentos'),api('/api/os')]);state.clientes=results[0]||[];state.equipamentos=results[1]||[];state.ordens=results[2]||[];renderAll()}catch(e){notify(e.message,true)}}
+function renderAll(){renderDashboard();renderClientes();renderEquipamentos();renderOrdens();fillSelects()}
+function renderDashboard(){$('stat-clientes').textContent=state.clientes.length;$('stat-equipamentos').textContent=state.equipamentos.length;$('stat-abertas').textContent=state.ordens.filter(o=>o.status!=='CONCLUIDA').length;$('stat-concluidas').textContent=state.ordens.filter(o=>o.status==='CONCLUIDA').length;$('today-date').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});const rows=state.ordens.slice(0,5);$('recent-orders').innerHTML=rows.length?rows.map(o=>`<tr><td class="table-primary">#OS-${o.id}</td><td>${esc(o.descricaoDefeito)}</td><td>${money(o.valorServico)}</td><td><span class="badge badge-${o.status}">${statusLabel(o.status)}</span></td></tr>`).join(''):'<tr><td colspan="4" class="empty">Nenhuma ordem cadastrada até o momento.</td></tr>'}
+function renderClientes(){const q=$('search-clientes').value.toLocaleLowerCase('pt-BR');const list=state.clientes.filter(c=>(c.nome+' '+c.telefone+' '+c.id).toLocaleLowerCase('pt-BR').includes(q));$('clientes-count').textContent=list.length;$('clientes-table').innerHTML=list.length?list.map(c=>`<tr><td class="table-primary">${esc(c.nome)}</td><td>${esc(c.telefone)}</td><td>${date(c.criado_em)}</td><td>#${c.id}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Nenhum cliente encontrado.</td></tr>'}
+function renderEquipamentos(){const q=$('search-equipamentos').value.toLocaleLowerCase('pt-BR');const list=state.equipamentos.filter(e=>(e.modelo+' '+e.numero_serie+' '+(e.cliente_nome||'')+' '+e.id).toLocaleLowerCase('pt-BR').includes(q));$('equipamentos-count').textContent=list.length;$('equipamentos-table').innerHTML=list.length?list.map(e=>{const cliente=e.cliente_nome||state.clientes.find(c=>String(c.id)===String(e.cliente_id))?.nome||'—';return `<tr><td class="table-primary">${esc(e.modelo)}</td><td>${esc(e.numero_serie)}</td><td>${esc(cliente)}</td><td>#${e.id}</td></tr>`}).join(''):'<tr><td colspan="4" class="empty">Nenhum equipamento encontrado.</td></tr>'}
+function renderOrdens(){const q=$('search-ordens').value.toLocaleLowerCase('pt-BR');const status=$('filter-status').value;const list=state.ordens.filter(o=>{const c=state.clientes.find(x=>String(x.id)===String(o.clienteId));const e=state.equipamentos.find(x=>String(x.id)===String(o.equipamentoId));const hay=[o.id,o.descricaoDefeito,c?.nome,e?.modelo,e?.numero_serie].join(' ').toLocaleLowerCase('pt-BR');return (!status||o.status===status)&&hay.includes(q)});$('ordens-count').textContent=list.length;$('ordens-table').innerHTML=list.length?list.map(o=>{const c=state.clientes.find(x=>String(x.id)===String(o.clienteId));const e=state.equipamentos.find(x=>String(x.id)===String(o.equipamentoId));return `<tr><td class="table-primary">#OS-${o.id}</td><td><strong>${esc(c?.nome||('Cliente #'+o.clienteId))}</strong><br><small>${esc(e?.modelo||('Equipamento #'+o.equipamentoId))}</small></td><td>${esc(o.descricaoDefeito)}</td><td>${money(o.valorServico)}</td><td>${date(o.dataAbertura)}</td><td>${statusControl(o)}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Nenhuma ordem encontrada.</td></tr>'}
+function statusControl(o){if(o.status==='CONCLUIDA')return `<span class="badge badge-CONCLUIDA">Concluída</span>`;const opts=o.status==='ABERTA'?['ABERTA','EM_ANDAMENTO','CONCLUIDA']:['EM_ANDAMENTO','CONCLUIDA'];return `<select class="status-select" data-status-id="${o.id}" aria-label="Status da ordem ${o.id}">${opts.map(s=>`<option value="${s}" ${s===o.status?'selected':''}>${statusLabel(s)}</option>`).join('')}</select>`}
+function fillSelects(){const fill=(el,placeholder,items,label)=>{const old=el.value;el.innerHTML=`<option value="">${placeholder}</option>`+items.map(x=>`<option value="${x.id}">${esc(label(x))}</option>`).join('');if(items.some(x=>String(x.id)===old))el.value=old};fill($('equip-cliente'),'Selecione um cliente',state.clientes,c=>c.nome);fill($('os-cliente'),'Selecione um cliente',state.clientes,c=>c.nome);fillEquipment()}
+function fillEquipment(){const cid=$('os-cliente').value;const items=state.equipamentos.filter(e=>String(e.cliente_id)===String(cid));const el=$('os-equipamento');el.innerHTML='<option value="">'+(cid?'Selecione um equipamento':'Selecione primeiro o cliente')+'</option>'+items.map(e=>`<option value="${e.id}">${esc(e.modelo)} · ${esc(e.numero_serie)}</option>`).join('');el.disabled=!cid||!items.length}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('form-login').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const button=f.querySelector('button');button.disabled=true;button.textContent='Entrando...';try{const data=await api('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.elements.email.value.trim(),senha:f.elements.senha.value})});setLoggedIn(data)}catch(err){notify(err.message,true)}finally{button.disabled=false;button.innerHTML='Entrar no sistema <span>→</span>'}});
+$('btn-sair').addEventListener('click',()=>{sessionStorage.removeItem('techos_token');sessionStorage.removeItem('techos_usuario');sessionStorage.removeItem('techos_perfil');showLogin();$('form-login').reset()});
+document.addEventListener('click',e=>{const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();navigate(nav.dataset.page)}});
+$('menu-toggle').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
+$('focus-cliente').addEventListener('click',()=>$('cliente-form-panel').scrollIntoView({behavior:'smooth',block:'center'}));
+$('focus-equipamento').addEventListener('click',()=>$('equipamento-form-panel').scrollIntoView({behavior:'smooth',block:'center'}));
+$('focus-os').addEventListener('click',()=>$('os-form-panel').scrollIntoView({behavior:'smooth',block:'center'}));
+$('form-cliente').addEventListener('submit',async e=>{e.preventDefault();if(!token())return notify('Entre no sistema para cadastrar clientes.',true);const f=e.currentTarget;const nome=f.elements.nome.value.trim();const telefone=f.elements.telefone.value.trim();if(telefone.replace(/\D/g,'').length<10)return notify('Informe um telefone válido com DDD.',true);try{await api('/api/clientes',{method:'POST',headers:authHeaders(),body:JSON.stringify({nome,telefone})});f.reset();await loadAll();notify('Cliente cadastrado com sucesso.')}catch(err){notify(err.message,true)}});
+$('form-cliente').elements.telefone.addEventListener('input',e=>{let v=e.target.value.replace(/\D/g,'').slice(0,11);if(v.length>10)v=v.replace(/^(\d{2})(\d{5})(\d{0,4}).*/,'($1) $2-$3');else if(v.length>6)v=v.replace(/^(\d{2})(\d{4})(\d{0,4}).*/,'($1) $2-$3');else if(v.length>2)v=v.replace(/^(\d{2})(\d*)/,'($1) $2');else if(v.length)v='('+v;e.target.value=v});
+$('form-equipamento').addEventListener('submit',async e=>{e.preventDefault();if(!token())return notify('Entre no sistema para cadastrar equipamentos.',true);const f=e.currentTarget;const data={clienteId:Number(f.elements.clienteId.value),modelo:f.elements.modelo.value.trim(),numeroSerie:f.elements.numeroSerie.value.trim()};if(!data.clienteId)return notify('Selecione o cliente responsável.',true);try{await api('/api/equipamentos',{method:'POST',headers:authHeaders(),body:JSON.stringify(data)});f.reset();await loadAll();notify('Equipamento cadastrado com sucesso.')}catch(err){notify(err.message,true)}});
+$('os-cliente').addEventListener('change',fillEquipment);
+$('form-os').addEventListener('submit',async e=>{e.preventDefault();if(!token())return notify('Entre no sistema para abrir ordens de serviço.',true);const f=e.currentTarget;const data={clienteId:Number(f.elements.clienteId.value),equipamentoId:Number(f.elements.equipamentoId.value),descricaoDefeito:f.elements.descricaoDefeito.value.trim(),valorServico:Number(f.elements.valorServico.value)};if(!data.clienteId||!data.equipamentoId||data.descricaoDefeito.length<3||!Number.isFinite(data.valorServico)||data.valorServico<0)return notify('Confira os dados da ordem de serviço.',true);try{await api('/api/os',{method:'POST',headers:authHeaders(),body:JSON.stringify(data)});f.reset();fillEquipment();await loadAll();notify('Ordem de serviço aberta com sucesso.')}catch(err){notify(err.message,true)}});
+$('ordens-table').addEventListener('change',async e=>{const select=e.target.closest('[data-status-id]');if(!select)return;try{await api('/api/os/'+select.dataset.statusId+'/status',{method:'PATCH',headers:authHeaders(),body:JSON.stringify({status:select.value})});await loadAll();notify('Status da ordem atualizado.')}catch(err){notify(err.message,true);renderOrdens()}});
+$('search-clientes').addEventListener('input',renderClientes);$('search-equipamentos').addEventListener('input',renderEquipamentos);$('search-ordens').addEventListener('input',renderOrdens);$('filter-status').addEventListener('change',renderOrdens);
+if(token())showApp();else showLogin();navigate('dashboard');
